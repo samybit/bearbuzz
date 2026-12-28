@@ -1,4 +1,5 @@
 import os
+from datetime import date, timedelta
 import requests
 from typing import List, Tuple
 from twilio.rest import Client
@@ -53,11 +54,14 @@ class StockAlertService:
         return diff_percent, trend, yesterday_close
 
     def fetch_news(self) -> List[dict]:
-        """Fetches latest news articles for the company."""
+        """Fetches English news from the last 7 days, newest first."""
         params = {
             "apiKey": self.news_api_key,
             "q": self.company_name,
-            "pageSize": self.articles_limit
+            "language": "en",
+            "from": (date.today() - timedelta(days=7)).isoformat(),
+            "sortBy": "publishedAt",
+            "pageSize": self.articles_limit,
         }
         response = requests.get(self.NEWS_ENDPOINT, params=params)
         response.raise_for_status()

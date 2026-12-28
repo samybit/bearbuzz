@@ -16,7 +16,7 @@ It features both a lightweight Command Line Interface (CLI) and a fully featured
 - **Dual Interfaces:** Run seamlessly via the terminal (`main.py`) or the interactive desktop GUI (`stock_monitor_gui.py`).
 - **Separation of Concerns:** Core API and communication logic is isolated in `stock_service.py` for easy testing and maintenance.
 - **Automated Data Fetching:** Compares yesterday’s closing stock price with the day before.
-- **Smart Alerting:** Calculates price change percentage and direction (🔺 / 🔻). If the change exceeds your custom threshold, it fetches the latest company news.
+- **Smart Alerting:** Calculates price change percentage and direction (🔺 / 🔻). If the change exceeds your custom threshold, it looks for English news about the company from the last 7 days.
 - **SMS Notifications:** Sends formatted text alerts (including news headlines and briefs) directly to your phone through Twilio.
 
 ---

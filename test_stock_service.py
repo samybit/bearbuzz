@@ -1,4 +1,5 @@
 import unittest
+from datetime import date, timedelta
 from unittest.mock import patch, MagicMock
 
 from twilio.base.exceptions import TwilioRestException
@@ -90,6 +91,14 @@ class TestStockAlertService(unittest.TestCase):
 
         self.assertEqual(len(articles), 2)
         self.assertEqual(articles[0]["title"], "Test Headline 1")
+
+        # Only recent English news should be requested, newest first
+        params = mock_get.call_args[1]["params"]
+        self.assertEqual(params["language"], "en")
+        self.assertEqual(params["sortBy"], "publishedAt")
+        self.assertEqual(
+            params["from"], (date.today() - timedelta(days=7)).isoformat()
+        )
 
     @patch("stock_service.Client")
     def test_send_sms_alerts(self, mock_twilio_client):
