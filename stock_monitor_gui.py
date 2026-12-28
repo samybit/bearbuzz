@@ -12,7 +12,7 @@ from stock_service import StockAlertService
 class StockMonitorGUI:
     def __init__(self, root):
         self.root = root
-        self.root.title("BearBuzz | Enterprise Monitor")
+        self.root.title("BearBuzz | Stock Price Alerts")
         self.root.geometry("650x750")
         self.root.resizable(True, True)
 
@@ -147,13 +147,13 @@ class StockMonitorGUI:
         )
         ttk.Label(
             header_frame,
-            text="Automated Market Intelligence & Alerting",
+            text="Check a stock's price change and get the news by text",
             style="Subheader.TLabel",
         ).pack(anchor=tk.W)
 
         # Configuration Card
         config_frame = ttk.LabelFrame(
-            main_frame, text=" Monitor Configuration ", padding="15"
+            main_frame, text=" Settings ", padding="15"
         )
         config_frame.grid(
             row=1, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(0, 15)
@@ -162,13 +162,13 @@ class StockMonitorGUI:
         config_frame.columnconfigure(3, weight=1)
 
         # Row 1 Inputs
-        ttk.Label(config_frame, text="Ticker Symbol:", style="Surface.TLabel").grid(
+        ttk.Label(config_frame, text="Stock symbol:", style="Surface.TLabel").grid(
             row=0, column=0, sticky=tk.W, padx=(0, 10)
         )
         stock_entry = ttk.Entry(config_frame, textvariable=self.stock_name, width=15)
         stock_entry.grid(row=0, column=1, sticky=tk.W, padx=(0, 20), pady=(0, 10))
 
-        ttk.Label(config_frame, text="Entity Name:", style="Surface.TLabel").grid(
+        ttk.Label(config_frame, text="Company name:", style="Surface.TLabel").grid(
             row=0, column=2, sticky=tk.W, padx=(0, 10)
         )
         company_entry = ttk.Entry(
@@ -178,13 +178,13 @@ class StockMonitorGUI:
 
         # Row 2 Inputs
         ttk.Label(
-            config_frame, text="Variance Threshold (%):", style="Surface.TLabel"
+            config_frame, text="Alert limit (%):", style="Surface.TLabel"
         ).grid(row=1, column=0, sticky=tk.W, padx=(0, 10))
         threshold_entry = ttk.Entry(config_frame, textvariable=self.threshold, width=15)
         threshold_entry.grid(row=1, column=1, sticky=tk.W, padx=(0, 20))
 
         ttk.Label(
-            config_frame, text="News Article Limit:", style="Surface.TLabel"
+            config_frame, text="Number of articles:", style="Surface.TLabel"
         ).grid(row=1, column=2, sticky=tk.W, padx=(0, 10))
         articles_spin = ttk.Spinbox(
             config_frame, from_=1, to=10, textvariable=self.articles_limit, width=8
@@ -197,7 +197,7 @@ class StockMonitorGUI:
 
         self.check_button = ttk.Button(
             button_frame,
-            text="Execute Market Check",
+            text="Check now",
             style="Primary.TButton",
             command=self.start_check_thread,
         )
@@ -205,14 +205,14 @@ class StockMonitorGUI:
 
         self.clear_button = ttk.Button(
             button_frame,
-            text="Clear System Log",
+            text="Clear history",
             style="Secondary.TButton",
             command=self.clear_log,
         )
         self.clear_button.pack(side=tk.LEFT)
 
         # Status & Telemetry Card
-        status_frame = ttk.LabelFrame(main_frame, text=" Live Telemetry ", padding="15")
+        status_frame = ttk.LabelFrame(main_frame, text=" Result ", padding="15")
         status_frame.grid(
             row=3, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(0, 15)
         )
@@ -220,7 +220,7 @@ class StockMonitorGUI:
 
         self.status_label = ttk.Label(
             status_frame,
-            text="System idle. Awaiting execution command.",
+            text="Ready. Click Check now to start.",
             style="Surface.TLabel",
         )
         self.status_label.grid(row=0, column=0, columnspan=2, sticky=tk.W)
@@ -239,7 +239,7 @@ class StockMonitorGUI:
         self.price_info.pack(anchor=tk.W)
 
         # System Log Card
-        log_frame = ttk.LabelFrame(main_frame, text=" Execution Log ", padding="15")
+        log_frame = ttk.LabelFrame(main_frame, text=" History ", padding="15")
         log_frame.grid(row=4, column=0, columnspan=3, sticky=(tk.W, tk.E, tk.N, tk.S))
         log_frame.columnconfigure(0, weight=1)
         log_frame.rowconfigure(0, weight=1)
@@ -285,10 +285,10 @@ class StockMonitorGUI:
         """Delegates business logic to the StockAlertService"""
         try:
             self.status_label.config(
-                text="Status: Connecting to financial data APIs..."
+                text="Status: Getting the latest prices..."
             )
             self.log_message(
-                f"Initiating market check for ticker: {self.stock_name.get()}"
+                f"Checking {self.stock_name.get()}"
             )
 
             service = StockAlertService(
@@ -298,29 +298,28 @@ class StockMonitorGUI:
                 articles_limit=self.articles_limit.get(),
             )
 
-            self.log_message("Querying Alpha Vantage endpoint...")
             diff_percent, trend, current_price = service.check_price_change()
 
             # Dynamic Corporate Coloring for the Price Trend
             trend_color = (
                 self.colors["success"] if diff_percent > 0 else self.colors["danger"]
             )
-            price_text = f"{self.stock_name.get()} {trend} {abs(diff_percent)}% (Closing: ${current_price})"
+            price_text = f"{self.stock_name.get()} {trend} {abs(diff_percent)}% (Closing price: ${current_price})"
             self.price_info.config(text=price_text, foreground=trend_color)
 
-            self.log_message(f"Calculated variance: {trend} {abs(diff_percent)}%")
+            self.log_message(f"Price change: {trend} {abs(diff_percent)}%")
 
             if abs(diff_percent) > self.threshold.get():
                 self.log_message(
-                    f"Variance exceeds {self.threshold.get()}% threshold. Fetching market context..."
+                    f"The change is above your {self.threshold.get()}% limit. Looking for news..."
                 )
                 self.status_label.config(
-                    text="Status: Threshold breached. Aggregating news articles..."
+                    text="Status: Above your limit. Looking for news..."
                 )
 
                 articles = service.fetch_news()
                 self.log_message(
-                    f"Sourced {len(articles)} relevant articles. Dispatching payload via Twilio..."
+                    f"Found {len(articles)} articles."
                 )
 
                 sent_count = service.send_sms_alerts(
@@ -338,25 +337,25 @@ class StockMonitorGUI:
                 self.log_message(result)
             else:
                 self.log_message(
-                    f"Variance within acceptable parameters (<{self.threshold.get()}%)."
+                    f"The change is not above your {self.threshold.get()}% limit."
                 )
                 self.status_label.config(
-                    text="Status: Variance nominal. No alerts dispatched."
+                    text="Status: Within your limit. No texts sent."
                 )
 
         except ValueError as e:
             # Handles our custom API limit/error messages from the service
             error_msg = str(e)
-            self.log_message(f"CRITICAL DATA FAULT: {error_msg}")
-            self.status_label.config(text="Status: Data retrieval failed. See log.")
-            messagebox.showerror("Data Fault", error_msg)
+            self.log_message(f"Could not get the price: {error_msg}")
+            self.status_label.config(text="Status: Could not get the price. See History.")
+            messagebox.showerror("Could not get the price", error_msg)
 
         except Exception as e:
             # Catch-all for network issues or unexpected Twilio errors
-            error_msg = f"Unhandled exception: {str(e)}"
-            self.log_message(f"SYSTEM ERROR: {error_msg}")
-            self.status_label.config(text="Status: System failure. See log.")
-            messagebox.showerror("System Error", error_msg)
+            error_msg = f"Something went wrong: {str(e)}"
+            self.log_message(error_msg)
+            self.status_label.config(text="Status: Something went wrong. See History.")
+            messagebox.showerror("Something went wrong", error_msg)
 
         finally:
             self.check_button.config(state="normal")
@@ -381,8 +380,8 @@ def main():
         root = tk.Tk()
         root.withdraw()
         messagebox.showerror(
-            "Environment Configuration Fault",
-            "Missing parameters in .env file:\n"
+            "Settings missing",
+            "These settings are missing from the .env file:\n"
             + "\n".join(f"• {var}" for var in missing_vars),
         )
         return
