@@ -63,8 +63,8 @@ jobs:
     - name: Keep the zip file with this run
       uses: actions/upload-artifact@v7
       with:
-        name: BearBuzz-Windows
         path: BearBuzz-Windows.zip
+        archive: false  # it is already a zip, so don't zip it again
 
     - name: Publish on the Releases page
       if: github.ref_type == 'tag'
