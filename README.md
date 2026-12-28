@@ -4,6 +4,8 @@ This Python application monitors a stock's daily price changes using the [Alpha 
 
 It features both a lightweight Command Line Interface (CLI) and a fully featured Graphical User Interface (GUI) built with Tkinter.
 
+**[Download BearBuzz for Windows](https://github.com/samybit/bearbuzz/releases/latest/download/BearBuzz-Windows.zip)** (needs your own API keys, see [Requirements](#requirements))
+
 ---
 
 ## Screenshot
