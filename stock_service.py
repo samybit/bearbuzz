@@ -48,7 +48,7 @@ class StockAlertService:
 
         difference = yesterday_close - day_before_close
         trend = "🔺" if difference > 0 else "🔻"
-        diff_percent = round((difference / yesterday_close) * 100, 2)
+        diff_percent = round((difference / day_before_close) * 100, 2)
 
         return diff_percent, trend, yesterday_close
 

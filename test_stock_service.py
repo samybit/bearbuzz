@@ -35,10 +35,27 @@ class TestStockAlertService(unittest.TestCase):
 
         diff_percent, trend, current_price = self.service.check_price_change()
 
-        # 210 - 200 = 10. (10 / 210) * 100 = 4.76%
-        self.assertEqual(diff_percent, 4.76)
+        # 210 - 200 = 10. (10 / 200) * 100 = 5%
+        self.assertEqual(diff_percent, 5.0)
         self.assertEqual(trend, "🔺")
         self.assertEqual(current_price, 210.00)
+
+    @patch("stock_service.requests.get")
+    def test_check_price_change_fall(self, mock_get):
+        """Test that a fall is also measured from the older price."""
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "Time Series (Daily)": {
+                "2023-10-10": {"4. close": "95.00"},
+                "2023-10-09": {"4. close": "100.00"},
+            }
+        }
+        mock_get.return_value = mock_response
+
+        diff_percent, trend, _ = self.service.check_price_change()
+
+        self.assertEqual(diff_percent, -5.0)
+        self.assertEqual(trend, "🔻")
 
     @patch("stock_service.requests.get")
     def test_check_price_change_api_limit(self, mock_get):
