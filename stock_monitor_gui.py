@@ -382,7 +382,10 @@ def main():
         messagebox.showerror(
             "Settings missing",
             "These settings are missing from the .env file:\n"
-            + "\n".join(f"• {var}" for var in missing_vars),
+            + "\n".join(f"• {var}" for var in missing_vars)
+            + "\n\nCopy .env.example, name the copy .env and add your own keys."
+            + "\n\nTo try BearBuzz without any keys, open:\n"
+            + "https://samybit.github.io/bearbuzz/",
         )
         return
 
