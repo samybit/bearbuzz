@@ -1,0 +1,83 @@
+name: Windows Download
+
+# A version tag (such as v1.1.0) builds the app and publishes it on the Releases page.
+# "Run workflow" on the Actions page only builds and checks it, without publishing.
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+
+    - name: Install dependencies
+      run: python -m pip install -r requirements.txt pyinstaller==6.19.0
+
+    - name: Run the tests
+      run: python -m unittest test_stock_service.py
+
+    - name: Build BearBuzz.exe
+      run: pyinstaller --onefile --windowed --name BearBuzz stock_monitor_gui.py
+
+    - name: Check that the app window opens
+      env:
+        # Fake values: the window needs them to open, and nothing is sent
+        STOCK_API_KEY: fake
+        NEWS_API_KEY: fake
+        TWILIO_ACCOUNT_SID: fake
+        TWILIO_AUTH_TOKEN: fake
+        TWILIO_PHONE_NUMBER: fake
+        MY_PHONE_NUMBER: fake
+      run: |
+        Start-Process dist/BearBuzz.exe
+        $title = ""
+        foreach ($second in 1..60) {
+          Start-Sleep -Seconds 1
+          $title = Get-Process BearBuzz -ErrorAction SilentlyContinue |
+            Where-Object MainWindowTitle |
+            Select-Object -First 1 -ExpandProperty MainWindowTitle
+          if ($title) { break }
+        }
+        Get-Process BearBuzz -ErrorAction SilentlyContinue | Stop-Process -Force
+        Write-Host "Window title: $title"
+        if ($title -ne "BearBuzz | Stock Price Alerts") { throw "The app window did not open." }
+
+    - name: Create the zip file
+      run: Compress-Archive -Path dist/BearBuzz.exe, .env.example -DestinationPath BearBuzz-Windows.zip
+
+    - name: Keep the zip file with this run
+      uses: actions/upload-artifact@v7
+      with:
+        name: BearBuzz-Windows
+        path: BearBuzz-Windows.zip
+
+    - name: Publish on the Releases page
+      if: github.ref_type == 'tag'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NOTES: |
+          **Just want to try it?** Open the [web demo](https://samybit.github.io/bearbuzz/). It uses sample data and needs no download.
+
+          This download is the full Windows app. It needs your own keys from Alpha Vantage, News API and Twilio.
+
+          1. Download `BearBuzz-Windows.zip`, right-click it and choose **Extract All**.
+          2. Rename `.env.example` to `.env`, open it in Notepad and add your keys.
+          3. Double-click `BearBuzz.exe`.
+
+          Windows may show a warning because the app is not signed by a registered publisher.
+      run: gh release create $env:GITHUB_REF_NAME BearBuzz-Windows.zip --verify-tag --title "BearBuzz $env:GITHUB_REF_NAME" --notes $env:NOTES --generate-notes
