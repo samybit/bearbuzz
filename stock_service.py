@@ -23,6 +23,23 @@ class StockAlertService:
         self.twilio_from = os.environ.get("TWILIO_PHONE_NUMBER")
         self.twilio_to = os.environ.get("MY_PHONE_NUMBER")
 
+    def _get_json(self, url: str, params: dict, service_name: str) -> dict:
+        """Requests data, with simple errors that never include the API key."""
+        try:
+            response = requests.get(url, params=params)
+            response.raise_for_status()
+            return response.json()
+        except requests.HTTPError as e:
+            message = (
+                f"The {service_name} service returned an error (code {e.response.status_code}). "
+                "Check your API key, or try again later."
+            )
+        except requests.RequestException:
+            message = f"Could not reach the {service_name} service. Check your internet and try again."
+
+        # Raised here, outside "except", so the original error (which has the key) is dropped
+        raise requests.RequestException(message)
+
     def check_price_change(self) -> Tuple[float, str, float]:
         """Returns difference percentage, trend symbol, and latest price."""
         params = {
@@ -31,12 +48,13 @@ class StockAlertService:
             "apikey": self.stock_api_key,
         }
 
-        response = requests.get(self.STOCK_ENDPOINT, params=params)
-        response.raise_for_status()
-        data = response.json()
+        data = self._get_json(self.STOCK_ENDPOINT, params, "price")
 
         if "Error Message" in data or "Note" in data:
-            raise ValueError(f"AlphaVantage API Error/Limit: {data.get('Error Message') or data.get('Note')}")
+            message = data.get("Error Message") or data.get("Note")
+            if self.stock_api_key:
+                message = message.replace(self.stock_api_key, "[hidden]")
+            raise ValueError(f"AlphaVantage API Error/Limit: {message}")
 
         time_series = data.get("Time Series (Daily)", {})
         if not time_series:
@@ -63,9 +81,7 @@ class StockAlertService:
             "sortBy": "publishedAt",
             "pageSize": self.articles_limit,
         }
-        response = requests.get(self.NEWS_ENDPOINT, params=params)
-        response.raise_for_status()
-        return response.json().get("articles", [])
+        return self._get_json(self.NEWS_ENDPOINT, params, "news").get("articles", [])
 
     def send_sms_alerts(self, articles: List[dict], diff_percent: float, trend: str) -> int:
         """Texts each article via Twilio and returns how many texts were sent."""

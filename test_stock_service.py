@@ -2,6 +2,7 @@ import unittest
 from datetime import date, timedelta
 from unittest.mock import patch, MagicMock
 
+import requests
 from twilio.base.exceptions import TwilioRestException
 
 from stock_service import StockAlertService
@@ -136,6 +137,34 @@ class TestStockAlertService(unittest.TestCase):
         ]
 
         self.assertEqual(self.service.send_sms_alerts(articles, 5.5, "🔺"), 1)
+
+    @patch("stock_service.requests.get")
+    def test_errors_never_show_api_keys(self, mock_get):
+        """Test that keys are hidden when a service is offline or refuses us."""
+        for fetch in (self.service.check_price_change, self.service.fetch_news):
+            url = "https://example.com/?apikey=FAKE_STOCK_KEY&apiKey=FAKE_NEWS_KEY"
+            refused = requests.Response()
+            refused.status_code = 401
+            refused.url = url
+
+            for outcome in (requests.ConnectionError(url), refused):
+                with self.subTest(fetch=fetch.__name__, outcome=type(outcome).__name__):
+                    mock_get.side_effect = [outcome]
+                    with self.assertRaises(requests.RequestException) as context:
+                        fetch()
+                    self.assertNotIn("FAKE_", str(context.exception))
+
+    @patch("stock_service.requests.get")
+    def test_price_service_message_hides_key(self, mock_get):
+        """Test that a key repeated back by the price service is hidden."""
+        mock_get.return_value.json.return_value = {
+            "Note": "Limit reached for API key FAKE_STOCK_KEY."
+        }
+
+        with self.assertRaises(ValueError) as context:
+            self.service.check_price_change()
+
+        self.assertNotIn("FAKE_STOCK_KEY", str(context.exception))
 
 
 if __name__ == "__main__":
