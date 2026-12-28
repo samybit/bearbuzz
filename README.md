@@ -1,5 +1,7 @@
 # Stock & News Alert Monitor (BearBuzz)
 
+**[Try the web demo](https://samybit.github.io/bearbuzz/)** (sample data, nothing to install and no account needed)
+
 This Python application monitors a stock's daily price changes using the [Alpha Vantage API](https://www.alphavantage.co/). If the price moves significantly, it fetches related news from the [News API](https://newsapi.org/) and sends alerts via [Twilio SMS](https://www.twilio.com/).
 
 It features both a lightweight Command Line Interface (CLI) and a fully featured Graphical User Interface (GUI) built with Tkinter.
@@ -24,7 +26,7 @@ It features both a lightweight Command Line Interface (CLI) and a fully featured
 ---
 
 ### Requirements
-- Python 3.9+
+- Python 3.11+
 - The following Python packages (install via `pip install -r requirements.txt` if available, or manually install `requests`, `python-dotenv`, and `twilio`).
 - A `.env` file placed in the root directory with your API keys and Twilio credentials.
 
