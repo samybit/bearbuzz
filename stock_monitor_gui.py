@@ -142,7 +142,7 @@ class StockMonitorGUI:
         # Header Section
         header_frame = ttk.Frame(main_frame)
         header_frame.grid(row=0, column=0, columnspan=3, sticky=tk.W, pady=(0, 20))
-        ttk.Label(header_frame, text="BuzzBear", style="Header.TLabel").pack(
+        ttk.Label(header_frame, text="BearBuzz", style="Header.TLabel").pack(
             anchor=tk.W
         )
         ttk.Label(

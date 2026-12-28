@@ -1,4 +1,4 @@
-name: BuzzBear CI Tests
+name: BearBuzz CI Tests
 
 on:
   push:

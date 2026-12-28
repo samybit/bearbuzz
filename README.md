@@ -1,4 +1,4 @@
-# Stock & News Alert Monitor (BuzzBear)
+# Stock & News Alert Monitor (BearBuzz)
 
 This Python application monitors a stock's daily price changes using the [Alpha Vantage API](https://www.alphavantage.co/). If the price moves significantly, it fetches related news from the [News API](https://newsapi.org/) and sends alerts via [Twilio SMS](https://www.twilio.com/).
 
@@ -43,7 +43,7 @@ Run the script:
 python main.py
 (By default, the CLI monitors TSLA (Tesla Inc) with a 5% threshold.)
 
-To run the Graphical Interface (BuzzBear):
+To run the Graphical Interface (BearBuzz):
 
 python stock_monitor_gui.py
 (The GUI allows you to dynamically change the stock symbol, company name, threshold percentage, and the maximum number of news articles to fetch without editing the code.)
