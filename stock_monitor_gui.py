@@ -323,12 +323,19 @@ class StockMonitorGUI:
                     f"Sourced {len(articles)} relevant articles. Dispatching payload via Twilio..."
                 )
 
-                service.send_sms_alerts(articles, diff_percent, trend)
-
-                self.status_label.config(
-                    text=f"Status: Alert dispatched successfully. ({len(articles)} messages)"
+                sent_count = service.send_sms_alerts(
+                    articles, diff_percent, trend
                 )
-                self.log_message("Execution cycle complete.")
+
+                if not articles:
+                    result = "No news found, so no texts were sent."
+                elif sent_count == 0:
+                    result = "No texts sent. Please check your Twilio settings."
+                else:
+                    result = f"{sent_count} of {len(articles)} texts sent."
+
+                self.status_label.config(text=f"Status: {result}")
+                self.log_message(result)
             else:
                 self.log_message(
                     f"Variance within acceptable parameters (<{self.threshold.get()}%)."

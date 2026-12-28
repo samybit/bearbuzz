@@ -1,5 +1,8 @@
 import unittest
 from unittest.mock import patch, MagicMock
+
+from twilio.base.exceptions import TwilioRestException
+
 from stock_service import StockAlertService
 
 
@@ -98,7 +101,8 @@ class TestStockAlertService(unittest.TestCase):
         articles = [{"title": "Big News", "description": "Stocks go up."}]
 
         # Execute the function
-        self.service.send_sms_alerts(articles, 5.5, "🔺")
+        sent_count = self.service.send_sms_alerts(articles, 5.5, "🔺")
+        self.assertEqual(sent_count, 1)
 
         # Verify that Twilio's create method was called exactly once
         mock_messages.create.assert_called_once()
@@ -109,6 +113,20 @@ class TestStockAlertService(unittest.TestCase):
         self.assertEqual(call_args["to"], "+0987654321")
         self.assertIn("TSLA: 🔺5.5%", call_args["body"])
         self.assertIn("Big News", call_args["body"])
+
+    @patch("stock_service.Client")
+    def test_send_sms_alerts_counts_only_sent_texts(self, mock_twilio_client):
+        """Test that a failed text is not counted as sent."""
+        mock_twilio_client.return_value.messages.create.side_effect = [
+            MagicMock(),
+            TwilioRestException(400, "uri", "Invalid number"),
+        ]
+        articles = [
+            {"title": "One", "description": "First"},
+            {"title": "Two", "description": "Second"},
+        ]
+
+        self.assertEqual(self.service.send_sms_alerts(articles, 5.5, "🔺"), 1)
 
 
 if __name__ == "__main__":

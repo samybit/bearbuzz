@@ -63,12 +63,13 @@ class StockAlertService:
         response.raise_for_status()
         return response.json().get("articles", [])
 
-    def send_sms_alerts(self, articles: List[dict], diff_percent: float, trend: str) -> None:
-        """Formats articles and sends SMS alerts via Twilio."""
+    def send_sms_alerts(self, articles: List[dict], diff_percent: float, trend: str) -> int:
+        """Texts each article via Twilio and returns how many texts were sent."""
         if not articles:
-            return
+            return 0
 
         client = Client(self.twilio_account_sid, self.twilio_token)
+        sent_count = 0
         
         for article in articles:
             body = (
@@ -82,9 +83,12 @@ class StockAlertService:
                     from_=self.twilio_from,
                     to=self.twilio_to,
                 )
+                sent_count += 1
                 print(f"Alert sent successfully: SID {message.sid}")
-            except TwilioRestException as e:
+            except (TwilioRestException, requests.RequestException) as e:
                 print(f"Failed to send SMS: {e}")
+
+        return sent_count
 
     def run_monitor(self) -> None:
         """Main execution flow."""
@@ -95,7 +99,8 @@ class StockAlertService:
             if abs(diff_percent) > self.threshold:
                 print(f"Threshold of {self.threshold}% exceeded. Fetching news...")
                 articles = self.fetch_news()
-                self.send_sms_alerts(articles, diff_percent, trend)
+                sent_count = self.send_sms_alerts(articles, diff_percent, trend)
+                print(f"{sent_count} of {len(articles)} texts sent.")
             else:
                 print("Price change is below threshold. No alerts sent.")
                 
