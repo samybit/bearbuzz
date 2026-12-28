@@ -13,7 +13,7 @@ class StockMonitorGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("BearBuzz | Stock Price Alerts")
-        self.root.geometry("650x750")
+        self.center_window(650, 750)
         self.root.resizable(True, True)
 
         # Apply Corporate UI/UX Theme
@@ -26,6 +26,15 @@ class StockMonitorGUI:
         self.articles_limit = tk.IntVar(value=3)
 
         self.setup_ui()
+
+    def center_window(self, width, height):
+        """Opens the window in the middle, small enough to fit above the taskbar."""
+        screen_width = self.root.winfo_screenwidth()
+        screen_height = self.root.winfo_screenheight()
+        height = min(height, screen_height - 100)  # room for title bar and taskbar
+        x = max(0, (screen_width - width) // 2)
+        y = max(0, (screen_height - height) // 2 - 40)
+        self.root.geometry(f"{width}x{height}+{x}+{y}")
 
     def apply_corporate_theme(self):
         """Sets up a flat, modern corporate color palette and typography."""
