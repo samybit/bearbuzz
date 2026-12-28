@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BearBuzz: stock price alerts (demo)</title>
+<meta name="description" content="Try BearBuzz with sample data: check how much a stock's price moved and preview the news alert.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐻</text></svg>">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #F4F5F7;
+    --surface: #FFFFFF;
+    --primary: #0052CC;
+    --primary-dark: #0747A6;
+    --text: #172B4D;
+    --muted: #55627A;
+    --border: #DFE1E6;
+    --field: #7A869A;
+    --up: #00704A;
+    --down: #BF2600;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1rem/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+
+  .notice {
+    background: #FFF0B3;
+    padding: 0.6rem 1rem;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  main, footer { max-width: 56rem; margin: 0 auto; padding: 0 1rem; }
+
+  h1 { margin: 2rem 0 0.25rem; font-size: 2.25rem; line-height: 1.2; }
+  h2 { margin: 0 0 0.75rem; font-size: 1.125rem; }
+  p { margin: 0 0 0.75rem; }
+
+  .intro { max-width: 38rem; margin-bottom: 1.5rem; font-size: 1.125rem; }
+  .muted { color: var(--muted); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 0.3rem; }
+  .field.company { flex: 1 1 16rem; }
+  .field.limit { flex: 1 1 9rem; }
+  label { font-weight: 600; }
+
+  select, input, button { min-height: 2.9rem; border-radius: 6px; font: inherit; }
+
+  select, input {
+    width: 100%;
+    padding: 0 0.75rem;
+    border: 1px solid var(--field);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  button {
+    flex: 1 0 8rem;
+    padding: 0 1.75rem;
+    border: 0;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  button:hover { background: var(--primary-dark); }
+  :focus-visible { outline: 3px solid #4C9AFF; outline-offset: 2px; }
+
+  .error { flex-basis: 100%; margin: 0; color: var(--down); font-weight: 600; }
+  [hidden] { display: none !important; }
+
+  .change { margin: 0; font-size: 2.25rem; font-weight: 700; line-height: 1.2; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .verdict { margin: 0.25rem 0 1rem; font-size: 1.125rem; }
+
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin: 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .calculation { grid-column: 1 / -1; }
+
+  .alert { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; align-items: start; }
+  .alert .card { margin-bottom: 0; }
+  .card > p:last-child { margin-bottom: 0; }
+
+  .news { margin: 0; padding: 0; list-style: none; }
+  .news li + li { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+  .news strong { display: block; }
+
+  .texts { margin: 0; padding: 0; list-style: none; }
+  .texts li {
+    max-width: 24rem;
+    margin-bottom: 0.6rem;
+    padding: 0.7rem 0.9rem;
+    background: #E9EBEF;
+    border-radius: 14px 14px 14px 3px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  footer { padding-top: 1rem; padding-bottom: 2.5rem; }
+  footer p { max-width: 42rem; }
+  a { color: var(--primary); }
+</style>
+</head>
+<body>
+<div class="notice">Sample data. No message is sent.</div>
+
+<main>
+  <h1>BearBuzz</h1>
+  <p class="intro">BearBuzz checks how much a stock's price moved. If it moved more than your limit, it texts you news about the company.</p>
+
+  <form class="card" id="form" novalidate>
+    <div class="field company">
+      <label for="company">Sample company</label>
+      <select id="company"></select>
+    </div>
+    <div class="field limit">
+      <label for="limit">Alert limit (%)</label>
+      <input id="limit" type="number" inputmode="decimal" min="0" max="100" step="any" value="5" aria-describedby="error">
+    </div>
+    <button type="submit">Check</button>
+    <p class="error" id="error" role="alert" hidden>Enter a limit from 0 to 100, for example 5.</p>
+  </form>
+  <noscript><p class="card">This demo needs JavaScript. Please turn it on in your browser.</p></noscript>
+
+  <div id="results" aria-live="polite">
+    <p class="card muted" id="hint">Choose a company and press Check to see its price change.</p>
+
+    <div id="outcome" hidden>
+      <section class="card">
+        <h2 id="company-title"></h2>
+        <p class="change" id="change"></p>
+        <p class="verdict" id="verdict"></p>
+        <dl>
+          <div><dt>Previous closing price</dt><dd id="previous"></dd></div>
+          <div><dt>Latest closing price</dt><dd id="latest"></dd></div>
+          <div class="calculation"><dt>How the change is calculated</dt><dd id="calculation"></dd></div>
+        </dl>
+      </section>
+
+      <div class="alert" id="alert" hidden>
+        <section class="card">
+          <h2>News found</h2>
+          <ul class="news" id="news"></ul>
+        </section>
+        <section class="card">
+          <h2>Texts you would get</h2>
+          <ul class="texts" id="texts"></ul>
+          <p class="muted">Preview only. The app sends one text for each article.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <h2>About this demo</h2>
+  <p>The companies, prices and news here are made up. The full app is a Python program that uses real stock prices, real news and real text messages. This page calculates the price change in the same way.</p>
+  <p><a href="https://github.com/samybit/bearbuzz">See the project on GitHub</a></p>
+</footer>
+
+<script>
+  // Made-up companies, prices and news. Nothing on this page contacts a real service.
+  const COMPANIES = [
+    {
+      symbol: "BFIG", name: "Bluefig Foods", previous: 100.00, latest: 106.50,
+      news: [
+        { title: "Bluefig Foods reports higher quarterly profit", description: "Sales grew in all regions and costs were lower than expected." },
+        { title: "Bluefig Foods signs supermarket supply deal", description: "The three-year agreement starts next month." },
+      ],
+    },
+    {
+      symbol: "SNDQ", name: "Sandquay Shipping", previous: 62.50, latest: 58.00,
+      news: [
+        { title: "Sandquay Shipping lowers its profit forecast", description: "The company says fuel costs rose faster than its prices." },
+        { title: "Storm delays Sandquay Shipping deliveries", description: "Two ports were closed for most of the week." },
+      ],
+    },
+    {
+      symbol: "PLMT", name: "Palmlight Energy", previous: 40.00, latest: 40.60,
+      news: [
+        { title: "Palmlight Energy opens a new solar site", description: "The site is expected to reach full output next year." },
+        { title: "Palmlight Energy names new finance director", description: "The new director joins at the start of next quarter." },
+      ],
+    },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const money = (value) => "$" + value.toFixed(2);
+
+  // Same rule as stock_service.py: measured from the older price, rounded to 2 decimals
+  function percentChange(previous, latest) {
+    return Math.round(((latest - previous) / previous) * 100 * 100) / 100;
+  }
+
+  function fillList(list, items, build) {
+    list.replaceChildren(...items.map((item) => {
+      const li = document.createElement("li");
+      build(li, item);
+      return li;
+    }));
+  }
+
+  function showResult(company, limit) {
+    const change = percentChange(company.previous, company.latest);
+    const size = Math.abs(change);
+    const isUp = change > 0;
+    const isAlert = size > limit;
+
+    $("company-title").textContent = `${company.name} (${company.symbol})`;
+    $("change").textContent = `${isUp ? "▲ Up" : "▼ Down"} ${size}%`;
+    $("change").className = "change " + (isUp ? "up" : "down");
+    $("verdict").textContent = isAlert
+      ? `This is more than your ${limit}% limit, so you would get an alert.`
+      : `This is not more than your ${limit}% limit, so you would not get an alert.`;
+    $("previous").textContent = money(company.previous);
+    $("latest").textContent = money(company.latest);
+    $("calculation").textContent =
+      `(${money(company.latest)} − ${money(company.previous)}) ÷ ${money(company.previous)} = ${isUp ? "+" : "−"}${size}%`;
+
+    fillList($("news"), company.news, (li, article) => {
+      const title = document.createElement("strong");
+      title.textContent = article.title;
+      li.append(title, article.description);
+    });
+
+    // Same text format as send_sms_alerts() in stock_service.py
+    fillList($("texts"), company.news, (li, article) => {
+      li.textContent = `${company.symbol}: ${isUp ? "🔺" : "🔻"}${size}%\nHeadline: ${article.title}\nBrief: ${article.description}`;
+    });
+
+    $("alert").hidden = !isAlert;
+    $("hint").hidden = true;
+    $("outcome").hidden = false;
+  }
+
+  function clearResult() {
+    $("outcome").hidden = true;
+    $("hint").hidden = false;
+    $("error").hidden = true;
+    $("limit").removeAttribute("aria-invalid");
+  }
+
+  COMPANIES.forEach((company, index) => {
+    $("company").add(new Option(`${company.name} (${company.symbol})`, index));
+  });
+
+  // An old result must not stay on screen next to new choices
+  $("company").addEventListener("change", clearResult);
+  $("limit").addEventListener("input", clearResult);
+
+  $("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    clearResult();
+
+    const limit = $("limit").valueAsNumber;
+    if (!(limit >= 0 && limit <= 100)) {
+      $("error").hidden = false;
+      $("limit").setAttribute("aria-invalid", "true");
+      $("limit").focus();
+      return;
+    }
+
+    showResult(COMPANIES[$("company").value], limit);
+    $("results").scrollIntoView({ block: "nearest" });
+  });
+</script>
+</body>
+</html>
